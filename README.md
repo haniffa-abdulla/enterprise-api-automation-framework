@@ -1,8 +1,8 @@
 # Enterprise API Automation Framework
 
-A REST API test automation framework built with Java 17, REST Assured and TestNG. It tests the Posts resource of the
-public [JSONPlaceholder](https://jsonplaceholder.typicode.com/) API and separates configuration, request setup, API
-calls, data models and tests into layers.
+A REST API test automation framework built with Java 17, REST Assured and TestNG. It tests the Posts, Comments and
+Users resources of the public [JSONPlaceholder](https://jsonplaceholder.typicode.com/) API and separates configuration,
+request setup, API calls, data models and tests into layers.
 
 > **JSONPlaceholder simulates write operations.** POST, PUT, PATCH and DELETE return realistic responses, but nothing is
 > stored on the server. The tests therefore check the response to each write and never expect a later request to show
@@ -53,8 +53,14 @@ enterprise-api-automation-framework/
 ├── src/
 │   ├── main/java/com/automation/
 │   │   ├── config/ApiConfig.java
-│   │   ├── models/Post.java
-│   │   ├── services/PostService.java
+│   │   ├── models/
+│   │   │   ├── Comment.java
+│   │   │   ├── Post.java
+│   │   │   └── User.java
+│   │   ├── services/
+│   │   │   ├── CommentsService.java
+│   │   │   ├── PostService.java
+│   │   │   └── UsersService.java
 │   │   ├── specifications/RequestSpecifications.java
 │   │   └── utils/
 │   │       ├── ApiLoggingFilter.java
@@ -64,8 +70,12 @@ enterprise-api-automation-framework/
 │       │   ├── assertions/ResponseAssertions.java
 │       │   ├── listeners/TestLoggingListener.java
 │       │   └── tests/
+│       │       ├── CommentsApiTests.java
+│       │       ├── CommentsContractTests.java
 │       │       ├── PostApiTests.java
-│       │       └── PostContractTests.java
+│       │       ├── PostContractTests.java
+│       │       ├── UsersApiTests.java
+│       │       └── UsersContractTests.java
 │       └── resources/
 │           ├── META-INF/services/org.testng.ITestNGListener
 │           ├── config/qa.properties
@@ -83,13 +93,14 @@ enterprise-api-automation-framework/
 |---|---|---|
 | Configuration | `ApiConfig` | Loads and validates settings for the selected environment |
 | Specification | `RequestSpecifications` | Builds the shared base URL, headers, timeouts and logging |
-| Service | `PostService` | Owns the `/posts` endpoints and HTTP calls |
-| Model | `Post` | Request and response data |
+| Service | `PostService`, `CommentsService`, `UsersService` | Each owns the endpoints and HTTP calls of one resource |
+| Model | `Post`, `Comment`, `User` | Request and response data |
 | Utility | `JsonResource` | Reads JSON test data into objects |
 | Utility | `ApiLoggingFilter` | Logs calls and masks sensitive headers |
-| Assertion | `ResponseAssertions` | Checks status and content type, using values given by the test |
+| Assertion | `ResponseAssertions` | Checks status, content type and empty JSON objects |
 | Listener | `TestLoggingListener` | Logs test results, and full call details on failure |
-| Test | `PostApiTests`, `PostContractTests` | Functional behaviour, and schemas and headers |
+| Test | `*ApiTests` | Functional behaviour of one resource |
+| Test | `*ContractTests` | Schemas and headers of one resource |
 
 Design decisions:
 
@@ -101,14 +112,18 @@ Design decisions:
 ## Execution flow
 
 1. Surefire reads `testng.xml`, and TestNG finds the test classes in `com.automation.tests`.
-2. Each test class loads `ApiConfig`, builds a request specification and creates a `PostService`.
-3. A test calls a `PostService` method, which sends the request.
+2. Each test class loads `ApiConfig`, builds a request specification and creates the service it tests.
+3. A test calls a service method, which sends the request.
 4. `ApiLoggingFilter` logs the call and keeps its details.
 5. The test checks the response.
 6. `TestLoggingListener` logs the result. If the test failed, it also logs the full request and response.
 7. Surefire writes the reports, and the build fails if any test failed.
 
 ## Test scenarios
+
+The suite runs 34 tests: 16 for Posts, 10 for Comments and 8 for Users.
+
+### Posts
 
 `PostApiTests` runs 11 tests:
 
@@ -132,6 +147,33 @@ Design decisions:
 | POST a new post | Matches `post-schema.json` |
 | GET response headers | Expected `Content-Type` and `X-Content-Type-Options` |
 | POST response headers | `Location` points to the created post |
+
+### Comments
+
+`CommentsApiTests` runs 9 tests and `CommentsContractTests` runs 1:
+
+| Scenario | Expected result |
+|---|---|
+| GET all comments | 200, 500 comments with unique ids |
+| GET a comment by id | 200, all fields match the known comment |
+| GET an unknown id (-1, 0, 501) | 404, empty JSON object |
+| Filter by `postId` | 200, only the five comments on that post |
+| Filter by `email` | 200, only the matching comment |
+| Filter by an unknown `postId` or `email` | 200, empty list |
+| Contract of GET all comments | Matches `comment-list-schema.json` |
+
+### Users
+
+`UsersApiTests` runs 7 tests and `UsersContractTests` runs 1:
+
+| Scenario | Expected result |
+|---|---|
+| GET all users | 200, 10 users with unique ids and usernames |
+| GET a user by id | 200, all fields match, including address and company |
+| GET an unknown id (-1, 0, 11) | 404, empty JSON object |
+| Filter by `username` | 200, only the matching user |
+| Filter by an unknown `username` | 200, empty list |
+| Contract of GET all users | Matches `user-list-schema.json` |
 
 Every test is independent and can run alone or in any order.
 
@@ -178,7 +220,9 @@ test fails the workflow. No credentials are needed.
 
 - **Writes are simulated**, so create, read, update and delete cannot be tested as one connected flow.
 - **The tests need the live public API.** An outage or network problem fails the run, and there are no automatic retries.
-- **Some checks rely on JSONPlaceholder's fixed data**, such as the 100 posts and the content of post 1.
+- **Some checks rely on JSONPlaceholder's fixed data**, such as the number of records and the content of
+  record 1 of each resource.
+- **Filters are exact and case-sensitive.** `?username=Bret` finds a user but `?username=bret` returns an empty list.
 - **Only headers are masked in logs.** Extend `ApiLoggingFilter` before testing an API that carries secrets in URLs or
   bodies.
 - **Only one environment is configured**, because JSONPlaceholder has only one.

@@ -15,4 +15,8 @@ public final class ResponseAssertions {
         assertThat(response.statusCode()).as("HTTP status code").isEqualTo(expectedStatus);
         response.then().contentType(ContentType.JSON);
     }
+
+    public static void assertEmptyJsonObject(Response response) {
+        assertThat(response.jsonPath().getMap("$")).as("response body").isEmpty();
+    }
 }
