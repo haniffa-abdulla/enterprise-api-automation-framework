@@ -108,7 +108,11 @@ enterprise-api-automation-framework/
 │       │   ├── listeners/TestLoggingListener.java
 │       │   └── tests/
 │       │       ├── authentication/AuthenticationApiTests.java
-│       │       ├── booking/BookingApiTests.java
+│       │       ├── booking/
+│       │       │   ├── BookingApiTests.java
+│       │       │   ├── BookingContractTests.java
+│       │       │   ├── BookingSchemaTests.java
+│       │       │   └── BookingTestBase.java
 │       │       ├── CommentsApiTests.java
 │       │       ├── CommentsContractTests.java
 │       │       ├── PostApiTests.java
@@ -147,6 +151,8 @@ enterprise-api-automation-framework/
 | Listener | `TestLoggingListener` | Logs test results, and full call details on failure |
 | Test | `*ApiTests` | Functional behaviour of one resource |
 | Test | `*ContractTests` | Schemas and headers of one resource |
+| Test | `BookingSchemaTests` | Proves that the booking schemas reject invalid documents |
+| Test | `BookingTestBase` | Login, booking creation and cleanup for live booking tests |
 
 Design decisions:
 
@@ -159,7 +165,7 @@ Design decisions:
 
 1. Surefire reads `testng.xml`, which includes one suite file per provider. A Maven profile selects just one of them.
 2. Each test class loads its configuration, builds a request specification and creates the service it tests. Restful
-   Booker classes also check that the API is available, and `BookingApiTests` logs in.
+   Booker classes also check that the API is available, and the live booking classes log in.
 3. A test calls a service method, which sends the request.
 4. `ApiLoggingFilter` logs the call and keeps its details.
 5. The test checks the response.
@@ -168,8 +174,8 @@ Design decisions:
 
 ## Test scenarios
 
-The suite runs 56 tests: 34 for JSONPlaceholder (16 Posts, 10 Comments, 8 Users) and 22 for Restful Booker (6
-authentication, 16 bookings).
+The suite runs 76 tests: 34 for JSONPlaceholder (16 Posts, 10 Comments, 8 Users) and 42 for Restful Booker (6
+authentication, 36 bookings).
 
 ### Posts
 
@@ -250,7 +256,22 @@ authentication, 16 bookings).
 | GET an unknown id (-1, 0, 2147483647) | 404 |
 | PUT, PATCH and DELETE with a missing or invalid token | 403, booking unchanged |
 
-Each test creates the booking it needs. The booking is deleted afterwards, even if the test fails.
+`BookingContractTests` runs 6 tests against live responses:
+
+| Scenario | Expected result |
+|---|---|
+| GET booking ids | Matches `booking-list-schema.json` |
+| GET a booking by id | Matches `booking-schema.json` |
+| GET a booking created without `additionalneeds` | Matches `booking-schema.json` |
+| POST a booking | Matches `created-booking-schema.json`, including the nested booking |
+| PUT and PATCH a booking | Matches `booking-schema.json` |
+
+`BookingSchemaTests` runs 14 tests without calling the API. Each takes a valid document, breaks one field and checks that
+the schema rejects it. They cover missing fields, wrong types, a wrong date format and an undocumented field.
+
+The booking schemas reject undocumented fields, so a new field in the API is reported as a contract change.
+
+Each live test creates the booking it needs. The booking is deleted afterwards, even if the test fails.
 
 Every test is independent and can run alone or in any order.
 

@@ -3,62 +3,15 @@ package com.automation.tests.booking;
 import static com.automation.assertions.ResponseAssertions.assertJsonResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.automation.assertions.ApiAvailability;
-import com.automation.auth.BookerAuthenticator;
-import com.automation.config.BookerConfig;
 import com.automation.models.Booking;
 import com.automation.models.CreatedBooking;
-import com.automation.services.BookingService;
-import com.automation.specifications.BookerRequestSpecifications;
-import com.automation.utils.JsonResource;
 import io.restassured.response.Response;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.testng.annotations.AfterMethod;
-import org.testng.annotations.BeforeClass;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
-/**
- * Behaviour of the Restful Booker {@code /booking} endpoints.
- *
- * <p>The demo environment is shared and is reset regularly, so every test creates the booking it needs, and the
- * booking is deleted after the test whether it passed or failed.
- */
-public class BookingApiTests {
-
-    private static final Logger LOG = LoggerFactory.getLogger(BookingApiTests.class);
-
-    private final List<Integer> bookingsToDelete = new ArrayList<>();
-
-    private BookingService bookingService;
-    private String token;
-
-    @BeforeClass
-    public void createServiceAndLogIn() {
-        bookingService = new BookingService(BookerRequestSpecifications.json(BookerConfig.api()));
-        ApiAvailability.requireBookerAvailable(bookingService);
-        token = new BookerAuthenticator(bookingService, BookerConfig.credentials()).obtainToken();
-    }
-
-    /** Only warns on failure, because a leftover demo booking must not turn into a failure of the next test. */
-    @AfterMethod(alwaysRun = true)
-    public void deleteCreatedBookings() {
-        for (int id : bookingsToDelete) {
-            try {
-                int status = bookingService.deleteBooking(id, token).statusCode();
-                if (status != 201) {
-                    LOG.warn("Cleanup of booking {} returned status {}", id, status);
-                }
-            } catch (Exception e) {
-                LOG.warn("Cleanup of booking {} failed", id, e);
-            }
-        }
-        bookingsToDelete.clear();
-    }
+/** Behaviour of the Restful Booker {@code /booking} endpoints. */
+public class BookingApiTests extends BookingTestBase {
 
     @Test(description = "GET /booking lists the id of an existing booking")
     public void getBookingIdsIncludesExistingBooking() {
@@ -122,14 +75,14 @@ public class BookingApiTests {
         Response response = bookingService.deleteBooking(id, token);
 
         assertStatus(response, 201);
-        bookingsToDelete.remove(Integer.valueOf(id));
+        skipCleanupOf(id);
     }
 
     @Test(description = "GET /booking/{id} returns 404 after the booking is deleted")
     public void getDeletedBookingReturnsNotFound() {
         int id = createBooking().bookingid();
         assertStatus(bookingService.deleteBooking(id, token), 201);
-        bookingsToDelete.remove(Integer.valueOf(id));
+        skipCleanupOf(id);
 
         assertStatus(bookingService.getBooking(id), 404);
     }
@@ -173,15 +126,6 @@ public class BookingApiTests {
         assertStoredBooking(id, newBooking());
     }
 
-    /** Creates a booking and registers it for cleanup. */
-    private CreatedBooking createBooking() {
-        Response response = bookingService.createBooking(newBooking());
-        assertJsonResponse(response, 200);
-        CreatedBooking created = response.as(CreatedBooking.class);
-        bookingsToDelete.add(created.bookingid());
-        return created;
-    }
-
     private void assertStoredBooking(int id, Booking expected) {
         Response response = bookingService.getBooking(id);
         assertJsonResponse(response, 200);
@@ -191,13 +135,5 @@ public class BookingApiTests {
     /** For responses with a plain text body, which is how the API answers deletes and errors. */
     private static void assertStatus(Response response, int expectedStatus) {
         assertThat(response.statusCode()).as("HTTP status code").isEqualTo(expectedStatus);
-    }
-
-    private static Booking newBooking() {
-        return JsonResource.read("testdata/new-booking.json", Booking.class);
-    }
-
-    private static Booking replacementBooking() {
-        return JsonResource.read("testdata/replacement-booking.json", Booking.class);
     }
 }
