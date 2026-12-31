@@ -1,0 +1,39 @@
+name: API Automation CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # Called through bash so it works even if the executable bit was lost on a Windows commit.
+      - name: Run API tests
+        run: bash ./mvnw -B -ntp clean test
+
+      - name: Upload test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-test-reports
+          path: |
+            target/surefire-reports/
+            target/logs/
+          if-no-files-found: warn
+          retention-days: 14

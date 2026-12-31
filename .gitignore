@@ -1,0 +1,21 @@
+# Build output, reports and logs
+target/
+test-output/
+logs/
+*.log
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local configuration and secrets
+.env
+*.local.properties
