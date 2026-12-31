@@ -4,6 +4,7 @@ import static com.automation.assertions.ResponseAssertions.assertEmptyJsonObject
 import static com.automation.assertions.ResponseAssertions.assertJsonResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.automation.assertions.ApiAvailability;
 import com.automation.config.ApiConfig;
 import com.automation.models.User;
 import com.automation.models.User.Address;
@@ -35,7 +36,9 @@ public class UsersApiTests {
 
     @BeforeClass
     public void createService() {
-        usersService = new UsersService(RequestSpecifications.json(ApiConfig.load()));
+        ApiConfig config = ApiConfig.load();
+        ApiAvailability.requireJsonPlaceholderAvailable(config);
+        usersService = new UsersService(RequestSpecifications.json(config));
     }
 
     @Test(description = "GET /users returns the complete collection with unique ids and usernames")

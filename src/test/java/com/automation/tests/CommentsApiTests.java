@@ -4,6 +4,7 @@ import static com.automation.assertions.ResponseAssertions.assertEmptyJsonObject
 import static com.automation.assertions.ResponseAssertions.assertJsonResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.automation.assertions.ApiAvailability;
 import com.automation.config.ApiConfig;
 import com.automation.models.Comment;
 import com.automation.services.CommentsService;
@@ -32,7 +33,9 @@ public class CommentsApiTests {
 
     @BeforeClass
     public void createService() {
-        commentsService = new CommentsService(RequestSpecifications.json(ApiConfig.load()));
+        ApiConfig config = ApiConfig.load();
+        ApiAvailability.requireJsonPlaceholderAvailable(config);
+        commentsService = new CommentsService(RequestSpecifications.json(config));
     }
 
     @Test(description = "GET /comments returns the complete collection with unique ids")

@@ -3,6 +3,7 @@ package com.automation.tests;
 import static com.automation.assertions.ResponseAssertions.assertJsonResponse;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 
+import com.automation.assertions.ApiAvailability;
 import com.automation.config.ApiConfig;
 import com.automation.services.CommentsService;
 import com.automation.specifications.RequestSpecifications;
@@ -19,7 +20,9 @@ public class CommentsContractTests {
 
     @BeforeClass
     public void createService() {
-        commentsService = new CommentsService(RequestSpecifications.json(ApiConfig.load()));
+        ApiConfig config = ApiConfig.load();
+        ApiAvailability.requireJsonPlaceholderAvailable(config);
+        commentsService = new CommentsService(RequestSpecifications.json(config));
     }
 
     @Test(description = "GET /comments matches the comment list schema")

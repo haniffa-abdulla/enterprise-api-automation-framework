@@ -147,7 +147,7 @@ enterprise-api-automation-framework/
 | Utility | `JsonResource` | Reads JSON test data into objects |
 | Utility | `ApiLoggingFilter` | Logs calls and masks sensitive values |
 | Assertion | `ResponseAssertions` | Checks status, content type and empty JSON objects |
-| Assertion | `ApiAvailability` | Stops a test class early if Restful Booker is down |
+| Assertion | `ApiAvailability` | Stops a live test class early if its API is down |
 | Listener | `TestLoggingListener` | Logs test results, and full call details on failure |
 | Test | `*ApiTests` | Functional behaviour of one resource |
 | Test | `*ContractTests` | Schemas and headers of one resource |
@@ -164,8 +164,8 @@ Design decisions:
 ## Execution flow
 
 1. Surefire reads `testng.xml`, which includes one suite file per provider. A Maven profile selects just one of them.
-2. Each test class loads its configuration, builds a request specification and creates the service it tests. Restful
-   Booker classes also check that the API is available, and the live booking classes log in.
+2. Each live test class loads its configuration, checks that its API is available, and creates the service it tests.
+   The live booking classes also log in.
 3. A test calls a service method, which sends the request.
 4. `ApiLoggingFilter` logs the call and keeps its details.
 5. The test checks the response.
@@ -311,8 +311,9 @@ The console shows one line per call, plus the full request and response for a fa
 cookies, `password` and `token` fields in JSON bodies, and `username` fields in request bodies. Logged bodies are cut off
 after 2,000 characters.
 
-If Restful Booker does not pass its health check, its tests are reported as skipped with an `API UNAVAILABLE` message and
-the build fails. This separates an outage from a real test failure.
+Each live test class checks its API first, with up to three attempts. If the API does not respond correctly, the tests of
+that class are reported as skipped with an `API UNAVAILABLE` message and the build fails. This separates an outage from a
+real test failure.
 
 ## GitHub Actions
 

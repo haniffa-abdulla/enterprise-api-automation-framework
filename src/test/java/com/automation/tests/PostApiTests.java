@@ -3,6 +3,7 @@ package com.automation.tests;
 import static com.automation.assertions.ResponseAssertions.assertJsonResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.automation.assertions.ApiAvailability;
 import com.automation.config.ApiConfig;
 import com.automation.models.Post;
 import com.automation.services.PostService;
@@ -28,7 +29,9 @@ public class PostApiTests {
 
     @BeforeClass
     public void createService() {
-        postService = new PostService(RequestSpecifications.json(ApiConfig.load()));
+        ApiConfig config = ApiConfig.load();
+        ApiAvailability.requireJsonPlaceholderAvailable(config);
+        postService = new PostService(RequestSpecifications.json(config));
     }
 
     @Test(description = "GET /posts returns the complete collection with unique ids")

@@ -3,6 +3,7 @@ package com.automation.tests;
 import static com.automation.assertions.ResponseAssertions.assertJsonResponse;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 
+import com.automation.assertions.ApiAvailability;
 import com.automation.config.ApiConfig;
 import com.automation.services.UsersService;
 import com.automation.specifications.RequestSpecifications;
@@ -19,7 +20,9 @@ public class UsersContractTests {
 
     @BeforeClass
     public void createService() {
-        usersService = new UsersService(RequestSpecifications.json(ApiConfig.load()));
+        ApiConfig config = ApiConfig.load();
+        ApiAvailability.requireJsonPlaceholderAvailable(config);
+        usersService = new UsersService(RequestSpecifications.json(config));
     }
 
     @Test(description = "GET /users matches the user list schema")
