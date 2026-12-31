@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
 <suite name="Enterprise API Automation Suite">
-    <test name="JSONPlaceholder API">
-        <packages>
-            <package name="com.automation.tests"/>
-        </packages>
-    </test>
+    <suite-files>
+        <suite-file path="testng-jsonplaceholder.xml"/>
+        <suite-file path="testng-restful-booker.xml"/>
+    </suite-files>
 </suite>

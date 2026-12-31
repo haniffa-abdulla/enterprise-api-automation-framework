@@ -16,11 +16,17 @@ public record ApiConfig(String baseUrl, Duration connectTimeout, Duration readTi
 
     private static final String DEFAULT_ENVIRONMENT = "qa";
 
+    /** Loads the settings of the default provider, JSONPlaceholder. */
     public static ApiConfig load() {
+        return load("base.url");
+    }
+
+    /** Loads the settings of the provider whose base URL is stored under the given key. Timeouts are shared. */
+    static ApiConfig load(String baseUrlKey) {
         String environment = System.getProperty("env", DEFAULT_ENVIRONMENT);
         Properties properties = readProperties("config/" + environment + ".properties");
         return new ApiConfig(
-                required(properties, "base.url"),
+                required(properties, baseUrlKey),
                 requiredMillis(properties, "connect.timeout.ms"),
                 requiredMillis(properties, "read.timeout.ms"));
     }

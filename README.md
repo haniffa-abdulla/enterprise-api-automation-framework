@@ -1,8 +1,11 @@
 # Enterprise API Automation Framework
 
-A REST API test automation framework built with Java 17, REST Assured and TestNG. It tests the Posts, Comments and
-Users resources of the public [JSONPlaceholder](https://jsonplaceholder.typicode.com/) API and separates configuration,
-request setup, API calls, data models and tests into layers.
+A REST API test automation framework built with Java 17, REST Assured and TestNG. It tests two public APIs:
+
+- [JSONPlaceholder](https://jsonplaceholder.typicode.com/): Posts, Comments and Users
+- [Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html): authentication and bookings
+
+Configuration, request setup, API calls, data models and tests are kept in separate layers.
 
 > **JSONPlaceholder simulates write operations.** POST, PUT, PATCH and DELETE return realistic responses, but nothing is
 > stored on the server. The tests therefore check the response to each write and never expect a later request to show
@@ -29,7 +32,7 @@ a library to the build.
 
 - JDK 17 or later, with `JAVA_HOME` pointing to it
 - Git
-- Internet access to Maven Central and `jsonplaceholder.typicode.com`
+- Internet access to Maven Central, `jsonplaceholder.typicode.com` and `restful-booker.herokuapp.com`
 
 Maven does not need to be installed, because the Maven Wrapper downloads it on first use.
 
@@ -39,10 +42,34 @@ From the folder that contains your copy of the project:
 
 ```bash
 cd enterprise-api-automation-framework
+./mvnw clean test -Pjsonplaceholder
+```
+
+On Windows, use `.\mvnw.cmd clean test -Pjsonplaceholder`. This runs the JSONPlaceholder tests, which need no credentials.
+
+### Restful Booker credentials
+
+The full suite and the Restful Booker tests read their login from two environment variables. The public demo login is
+listed in the [Restful Booker documentation](https://restful-booker.herokuapp.com/apidoc/index.html).
+
+PowerShell:
+
+```powershell
+$env:BOOKER_USERNAME = "<username>"
+$env:BOOKER_PASSWORD = "<password>"
+.\mvnw.cmd clean test
+```
+
+Bash:
+
+```bash
+export BOOKER_USERNAME="<username>"
+export BOOKER_PASSWORD="<password>"
 ./mvnw clean test
 ```
 
-On Windows, use `.\mvnw.cmd clean test`.
+Do not pass them with `-D`, because Surefire writes system properties to its XML reports. If a variable is missing, the
+Restful Booker tests that need it fail with a message that names it.
 
 ## Folder structure
 
@@ -52,24 +79,36 @@ enterprise-api-automation-framework/
 ├── .mvn/wrapper/maven-wrapper.properties
 ├── src/
 │   ├── main/java/com/automation/
-│   │   ├── config/ApiConfig.java
+│   │   ├── auth/BookerAuthenticator.java
+│   │   ├── config/
+│   │   │   ├── ApiConfig.java
+│   │   │   └── BookerConfig.java
 │   │   ├── models/
+│   │   │   ├── AuthRequest.java, AuthResponse.java
+│   │   │   ├── Booking.java, BookingDates.java, CreatedBooking.java
 │   │   │   ├── Comment.java
 │   │   │   ├── Post.java
 │   │   │   └── User.java
 │   │   ├── services/
+│   │   │   ├── BookingService.java
 │   │   │   ├── CommentsService.java
 │   │   │   ├── PostService.java
 │   │   │   └── UsersService.java
-│   │   ├── specifications/RequestSpecifications.java
+│   │   ├── specifications/
+│   │   │   ├── BookerRequestSpecifications.java
+│   │   │   └── RequestSpecifications.java
 │   │   └── utils/
 │   │       ├── ApiLoggingFilter.java
 │   │       └── JsonResource.java
 │   └── test/
 │       ├── java/com/automation/
-│       │   ├── assertions/ResponseAssertions.java
+│       │   ├── assertions/
+│       │   │   ├── ApiAvailability.java
+│       │   │   └── ResponseAssertions.java
 │       │   ├── listeners/TestLoggingListener.java
 │       │   └── tests/
+│       │       ├── authentication/AuthenticationApiTests.java
+│       │       ├── booking/BookingApiTests.java
 │       │       ├── CommentsApiTests.java
 │       │       ├── CommentsContractTests.java
 │       │       ├── PostApiTests.java
@@ -84,7 +123,9 @@ enterprise-api-automation-framework/
 │           └── logback-test.xml
 ├── mvnw, mvnw.cmd
 ├── pom.xml
-└── testng.xml
+├── testng.xml
+├── testng-jsonplaceholder.xml
+└── testng-restful-booker.xml
 ```
 
 ## Framework architecture
@@ -92,12 +133,17 @@ enterprise-api-automation-framework/
 | Layer | Class | Responsibility |
 |---|---|---|
 | Configuration | `ApiConfig` | Loads and validates settings for the selected environment |
+| Configuration | `BookerConfig` | Provides the Restful Booker URL, and its credentials from environment variables |
+| Authentication | `BookerAuthenticator` | Logs in to Restful Booker and returns a token |
 | Specification | `RequestSpecifications` | Builds the shared base URL, headers, timeouts and logging |
+| Specification | `BookerRequestSpecifications` | Adapts the shared request setup to Restful Booker |
 | Service | `PostService`, `CommentsService`, `UsersService` | Each owns the endpoints and HTTP calls of one resource |
-| Model | `Post`, `Comment`, `User` | Request and response data |
+| Service | `BookingService` | Owns the Restful Booker endpoints and HTTP calls |
+| Model | Records in `models/` | Request and response data |
 | Utility | `JsonResource` | Reads JSON test data into objects |
-| Utility | `ApiLoggingFilter` | Logs calls and masks sensitive headers |
+| Utility | `ApiLoggingFilter` | Logs calls and masks sensitive values |
 | Assertion | `ResponseAssertions` | Checks status, content type and empty JSON objects |
+| Assertion | `ApiAvailability` | Stops a test class early if Restful Booker is down |
 | Listener | `TestLoggingListener` | Logs test results, and full call details on failure |
 | Test | `*ApiTests` | Functional behaviour of one resource |
 | Test | `*ContractTests` | Schemas and headers of one resource |
@@ -111,8 +157,9 @@ Design decisions:
 
 ## Execution flow
 
-1. Surefire reads `testng.xml`, and TestNG finds the test classes in `com.automation.tests`.
-2. Each test class loads `ApiConfig`, builds a request specification and creates the service it tests.
+1. Surefire reads `testng.xml`, which includes one suite file per provider. A Maven profile selects just one of them.
+2. Each test class loads its configuration, builds a request specification and creates the service it tests. Restful
+   Booker classes also check that the API is available, and `BookingApiTests` logs in.
 3. A test calls a service method, which sends the request.
 4. `ApiLoggingFilter` logs the call and keeps its details.
 5. The test checks the response.
@@ -121,7 +168,8 @@ Design decisions:
 
 ## Test scenarios
 
-The suite runs 34 tests: 16 for Posts, 10 for Comments and 8 for Users.
+The suite runs 56 tests: 34 for JSONPlaceholder (16 Posts, 10 Comments, 8 Users) and 22 for Restful Booker (6
+authentication, 16 bookings).
 
 ### Posts
 
@@ -175,6 +223,35 @@ The suite runs 34 tests: 16 for Posts, 10 for Comments and 8 for Users.
 | Filter by an unknown `username` | 200, empty list |
 | Contract of GET all users | Matches `user-list-schema.json` |
 
+### Restful Booker authentication
+
+`AuthenticationApiTests` runs 6 tests:
+
+| Scenario | Expected result |
+|---|---|
+| Valid credentials | 200 with a token |
+| Wrong password | 200 with `Bad credentials` and no token |
+| Unknown username | 200 with `Bad credentials` and no token |
+| Missing username, password or both | 200 with `Bad credentials` and no token |
+
+### Restful Booker bookings
+
+`BookingApiTests` runs 16 tests:
+
+| Scenario | Expected result |
+|---|---|
+| List booking ids | 200, includes a booking created by the test |
+| GET a booking by id | 200, all details match |
+| POST a booking | 200, generated id and submitted details |
+| PUT a booking | 200, all fields replaced, confirmed by a GET |
+| PATCH two fields | 200, only those fields change, confirmed by a GET |
+| DELETE a booking | 201 |
+| GET a deleted booking | 404 |
+| GET an unknown id (-1, 0, 2147483647) | 404 |
+| PUT, PATCH and DELETE with a missing or invalid token | 403, booking unchanged |
+
+Each test creates the booking it needs. The booking is deleted afterwards, even if the test fails.
+
 Every test is independent and can run alone or in any order.
 
 ## Maven execution commands
@@ -184,6 +261,8 @@ These commands use an installed Maven. Without one, replace `mvn` with `./mvnw`,
 | Command | Purpose |
 |---|---|
 | `mvn clean test` | Clean build and full suite |
+| `mvn clean test -Pjsonplaceholder` | JSONPlaceholder tests only, no credentials needed |
+| `mvn clean test -Prestful-booker` | Restful Booker tests only |
 | `mvn test` | Full suite |
 | `mvn test -Dtest=PostApiTests` | One test class |
 | `mvn test "-Dtest=PostApiTests#getPostByIdReturnsRequestedPost"` | One test method |
@@ -207,23 +286,37 @@ After a run, the output is in `target/`:
 | `target/logs/api-tests.log` | Full request and response of every call |
 
 The console shows one line per call, plus the full request and response for a failed test. Values of the
-`Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and `X-Api-Key` headers are masked. Logged bodies are cut
-off after 2,000 characters.
+`Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and `X-Api-Key` headers are masked, as are all request
+cookies, `password` and `token` fields in JSON bodies, and `username` fields in request bodies. Logged bodies are cut off
+after 2,000 characters.
+
+If Restful Booker does not pass its health check, its tests are reported as skipped with an `API UNAVAILABLE` message and
+the build fails. This separates an outage from a real test failure.
 
 ## GitHub Actions
 
-`.github/workflows/api-automation-ci.yml` runs on every push and pull request. It sets up Java 17, runs the suite through
-the Maven Wrapper and uploads the reports and logs as the `api-test-reports` artifact, including when tests fail. A failed
-test fails the workflow. No credentials are needed.
+`.github/workflows/api-automation-ci.yml` runs on every push and pull request. Each provider has its own job, so a problem
+with one does not hide the result of the other. Both jobs use Java 17 and the Maven Wrapper, and upload their reports and
+logs as `api-test-reports-<provider>`, including when tests fail. A failed test fails its job.
+
+The Restful Booker job needs two repository secrets, added under **Settings > Secrets and variables > Actions**:
+
+- `BOOKER_USERNAME`
+- `BOOKER_PASSWORD`
+
+GitHub does not pass secrets to pull requests from forks, so the Restful Booker job fails for those.
 
 ## Known limitations
 
-- **Writes are simulated**, so create, read, update and delete cannot be tested as one connected flow.
-- **The tests need the live public API.** An outage or network problem fails the run, and there are no automatic retries.
-- **Some checks rely on JSONPlaceholder's fixed data**, such as the number of records and the content of
+- **JSONPlaceholder writes are simulated**, so create, read, update and delete cannot be tested as one connected flow.
+- **Restful Booker is a shared demo.** Its data changes constantly and is reset regularly, so a reset during a run can cause
+  a failure. Its writes are visible to later requests but are not permanent.
+- **Restful Booker uses unusual status codes**, such as 200 for a rejected login and 201 for a delete. The tests check this
+  actual behaviour.
+- **The tests need the live public APIs.** An outage or network problem fails the run, and there are no automatic retries.
+- **Some JSONPlaceholder checks rely on its fixed data**, such as the number of records and the content of
   record 1 of each resource.
-- **Filters are exact and case-sensitive.** `?username=Bret` finds a user but `?username=bret` returns an empty list.
-- **Only headers are masked in logs.** Extend `ApiLoggingFilter` before testing an API that carries secrets in URLs or
-  bodies.
-- **Only one environment is configured**, because JSONPlaceholder has only one.
+- **JSONPlaceholder filters are exact and case-sensitive.** `?username=Bret` finds a user but `?username=bret` returns an empty list.
+- **Secrets in URLs are not masked in logs.** Extend `ApiLoggingFilter` before testing an API that uses them.
+- **Only one environment is configured**, because each API has only one.
 - **Tests run one at a time.** Parallel execution is not configured.

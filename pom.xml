@@ -16,6 +16,9 @@
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
+        <!-- All providers by default. The profiles below select a single provider. -->
+        <suite.file>testng.xml</suite.file>
+
         <rest-assured.version>6.3.0</rest-assured.version>
         <testng.version>7.13.0</testng.version>
         <assertj.version>3.27.7</assertj.version>
@@ -114,10 +117,25 @@
                 <configuration>
                     <!-- Bypassed by Surefire when -Dtest=... selects specific classes. -->
                     <suiteXmlFiles>
-                        <suiteXmlFile>testng.xml</suiteXmlFile>
+                        <suiteXmlFile>${suite.file}</suiteXmlFile>
                     </suiteXmlFiles>
                 </configuration>
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>jsonplaceholder</id>
+            <properties>
+                <suite.file>testng-jsonplaceholder.xml</suite.file>
+            </properties>
+        </profile>
+        <profile>
+            <id>restful-booker</id>
+            <properties>
+                <suite.file>testng-restful-booker.xml</suite.file>
+            </properties>
+        </profile>
+    </profiles>
 </project>

@@ -1,0 +1,11 @@
+{
+  "firstname": "Ravi",
+  "lastname": "Replacement",
+  "totalprice": 275,
+  "depositpaid": false,
+  "bookingdates": {
+    "checkin": "2030-03-10",
+    "checkout": "2030-03-15"
+  },
+  "additionalneeds": "Late checkout"
+}

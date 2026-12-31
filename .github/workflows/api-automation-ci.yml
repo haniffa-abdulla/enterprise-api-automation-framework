@@ -9,8 +9,16 @@ permissions:
 
 jobs:
   api-tests:
+    name: API tests (${{ matrix.provider }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
+    strategy:
+      # Lets one provider finish and report even if the other is down.
+      fail-fast: false
+      matrix:
+        # Each value is the name of a Maven profile.
+        provider: [jsonplaceholder, restful-booker]
 
     steps:
       - name: Check out code
@@ -24,14 +32,18 @@ jobs:
           cache: maven
 
       # Called through bash so it works even if the executable bit was lost on a Windows commit.
+      # Credentials are passed only to the provider that needs them.
       - name: Run API tests
-        run: bash ./mvnw -B -ntp clean test
+        env:
+          BOOKER_USERNAME: ${{ matrix.provider == 'restful-booker' && secrets.BOOKER_USERNAME || '' }}
+          BOOKER_PASSWORD: ${{ matrix.provider == 'restful-booker' && secrets.BOOKER_PASSWORD || '' }}
+        run: bash ./mvnw -B -ntp clean test -P${{ matrix.provider }}
 
       - name: Upload test reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: api-test-reports
+          name: api-test-reports-${{ matrix.provider }}
           path: |
             target/surefire-reports/
             target/logs/
