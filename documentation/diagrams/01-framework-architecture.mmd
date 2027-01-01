@@ -1,0 +1,36 @@
+flowchart TB
+    SF["<b>Execution</b><br/>Maven Surefire, TestNG suites"]
+    LS["<b>Listener</b><br/>TestLoggingListener"]
+    JT["<b>JSONPlaceholder tests</b><br/>Post, Comments and Users<br/>ApiTests and ContractTests"]
+    BT["<b>Restful Booker live tests</b><br/>AuthenticationApiTests<br/>BookingApiTests<br/>BookingContractTests"]
+    ST["<b>Offline tests</b><br/>BookingSchemaTests"]
+    BB["<b>Base class (booking tests)</b><br/>BookingTestBase"]
+    TS["<b>Test support</b><br/>ApiAvailability<br/>ResponseAssertions<br/>schemas and test data"]
+    AU["<b>Authentication</b><br/>BookerAuthenticator"]
+    SV["<b>Services</b><br/>PostService, CommentsService<br/>UsersService, BookingService"]
+    SP["<b>Specifications</b><br/>RequestSpecifications<br/>BookerRequestSpecifications"]
+    CF["<b>Configuration</b><br/>ApiConfig, BookerConfig"]
+    MO["<b>Models</b><br/>Java records"]
+    LF["<b>Logging filter</b><br/>ApiLoggingFilter"]
+    JP[("JSONPlaceholder")]
+    RB[("Restful Booker")]
+    SF --> JT & BT & ST
+    BT --> BB
+    JT --> TS
+    JT --> SV
+    BB --> TS
+    ST --> TS
+    BB --> AU
+    BB --> SV
+    AU --> SV
+    TS --> SV
+    SV -->|"use the supplied spec"| SP
+    SV --> MO
+    SP --> CF
+    SP --> LF
+    LS -.-> LF
+    LF ==>|"HTTPS"| JP & RB
+    classDef test fill:#E6F4EA,stroke:#2E7D4F,color:#12263A
+    classDef api fill:#FFF1DC,stroke:#C77700,color:#12263A
+    class JT,BT,ST,BB,TS,LS test
+    class JP,RB api

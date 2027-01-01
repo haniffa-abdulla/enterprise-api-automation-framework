@@ -1,0 +1,15 @@
+flowchart TB
+    A["<b>mvnw clean test</b>, with an optional -P profile<br/>Maven compiles, then Surefire starts TestNG with suite.file<br/>META-INF/services registers TestLoggingListener"]
+    A --> E["@BeforeClass: load configuration, check the API"]
+    E --> F{"API available?"}
+    F -- "No, after 3 attempts" --> G["Setup fails: API UNAVAILABLE<br/>all tests of the class are skipped"]
+    F -- "Yes" --> H["Create the service<br/>booking classes also log in"]
+    H --> J["onTestStart clears the recorded calls<br/>The test calls the service<br/>ApiLoggingFilter records each exchange"]
+    J --> L{"Assertions pass?"}
+    L -- "Yes" --> M["PASS line"]
+    L -- "No" --> N["FAIL line and the<br/>full masked exchange"]
+    M --> O["@AfterMethod: booking classes delete their bookings"]
+    N --> O
+    O -- "next test" --> J
+    O -- "last test" --> Q["Surefire writes the reports<br/>The build fails if any setup or test failed"]
+    G --> Q

@@ -1,0 +1,15 @@
+flowchart TB
+    A["push or pull_request"] --> B["<b>Workflow: API Automation CI</b><br/>permissions: contents read"]
+    B --> C["Matrix with fail-fast: false<br/>ubuntu-latest, 15-minute timeout per job"]
+    C --> J0["<b>Job: API tests (jsonplaceholder)</b>"]
+    C --> R0["<b>Job: API tests (restful-booker)</b>"]
+    J0 --> J1["actions/checkout@v7"] --> J2["actions/setup-java@v6<br/>Temurin 17, Maven cache"]
+    J2 --> J3["bash ./mvnw -B -ntp clean test<br/>-Pjsonplaceholder<br/>34 tests, no credentials"]
+    J3 --> J4["actions/upload-artifact@v7<br/>api-test-reports-jsonplaceholder<br/>kept for 14 days"]
+    R0 --> R1["actions/checkout@v7"] --> R2["actions/setup-java@v6<br/>Temurin 17, Maven cache"]
+    R2 --> R3["bash ./mvnw -B -ntp clean test<br/>-Prestful-booker<br/>42 tests, repository secrets"]
+    R3 --> R4["actions/upload-artifact@v7<br/>api-test-reports-restful-booker<br/>kept for 14 days"]
+    J4 --> E["Each job reports its own result"]
+    R4 --> E
+    classDef head fill:#1F4E79,stroke:#1F4E79,color:#FFFFFF
+    class J0,R0 head

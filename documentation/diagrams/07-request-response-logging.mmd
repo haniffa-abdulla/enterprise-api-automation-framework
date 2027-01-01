@@ -1,0 +1,13 @@
+flowchart TB
+    A["A service method sends a request"] --> C["<b>ApiLoggingFilter</b><br/>Describe the request: mask headers, cookies<br/>and JSON fields, then cut long bodies"]
+    C --> D["Store it in the ThreadLocal list, log at DEBUG"]
+    D --> E["context.next() sends the request"]
+    E --> F["Log one INFO line: method, URI, status, time"]
+    F --> G["Describe and mask the response<br/>Store it, log at DEBUG"]
+    G --> I{"Test result?"}
+    I -- "Pass" --> J["<b>TestLoggingListener</b><br/>PASS line at INFO"]
+    I -- "Fail" --> K["<b>TestLoggingListener</b><br/>FAIL line at ERROR with<br/>the recorded exchange"]
+    J --> X["<b>Console</b><br/>INFO and above"]
+    K --> X
+    J --> Y["<b>target/logs/api-tests.log</b><br/>DEBUG and above"]
+    K --> Y

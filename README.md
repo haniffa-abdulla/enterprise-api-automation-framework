@@ -11,6 +11,14 @@ Configuration, request setup, API calls, data models and tests are kept in separ
 > stored on the server. The tests therefore check the response to each write and never expect a later request to show
 > the change.
 
+## Technical documentation
+
+Full architecture, design decisions, execution lifecycle, diagrams and interview notes are available in:
+
+- [Technical Documentation (PDF)](documentation/Enterprise_API_Automation_Framework_Technical_Documentation.pdf)
+- [Technical Documentation (Word)](documentation/Enterprise_API_Automation_Framework_Technical_Documentation.docx)
+- [Mermaid diagram sources and PNGs](documentation/diagrams/)
+
 ## Technology stack
 
 | Tool | Version | Purpose |

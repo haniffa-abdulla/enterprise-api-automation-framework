@@ -1,0 +1,14 @@
+flowchart TB
+    B{"Provider of the<br/>live test class?"}
+    B -- "JSONPlaceholder" --> C["HEAD / on the base URL<br/>healthy status: 200"]
+    B -- "Restful Booker" --> D["GET /ping<br/>healthy status: 201"]
+    C --> E{"Healthy within<br/>3 attempts?"}
+    D --> E
+    E -- "Yes" --> F["Setup continues<br/>and the tests run"]
+    E -- "No" --> H["IllegalStateException: API UNAVAILABLE<br/>with the last problem"]
+    H --> I["Setup method reported as failed<br/>every test in the class skipped"]
+    F --> L{"Assertion fails?"}
+    L -- "No" --> N["PASS"]
+    L -- "Yes" --> M["Ordinary FAIL with the exchange<br/>a regression, or a mid-class outage"]
+    I --> K["The build fails"]
+    M --> K

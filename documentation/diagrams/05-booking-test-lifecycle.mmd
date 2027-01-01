@@ -1,0 +1,13 @@
+flowchart TB
+    A["@BeforeClass createServiceAndLogIn<br/>health check, then one login per class"] --> C["Test calls createBooking()<br/>POST /booking, expect 200 and JSON"]
+    C --> E["The new id is added to bookingsToDelete"]
+    E --> F["The test acts on its own booking<br/>GET, PUT, PATCH or DELETE"]
+    F --> G{"Did the test<br/>delete it?"}
+    G -- "Yes" --> H["skipCleanupOf(id)<br/>removes the id"]
+    G -- "No" --> I["The id stays<br/>in the list"]
+    H --> J["@AfterMethod(alwaysRun = true)<br/>DELETE every listed booking"]
+    I --> J
+    J --> L{"Status 201?"}
+    L -- "Yes" --> M["Clear the list<br/>The next test starts clean"]
+    L -- "No, or an exception" --> N["Log a warning only<br/>The test result is unchanged"]
+    N --> M

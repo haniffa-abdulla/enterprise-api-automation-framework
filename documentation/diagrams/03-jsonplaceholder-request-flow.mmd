@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    participant T as PostApiTests
+    participant A as ApiAvailability
+    participant S as PostService
+    participant F as ApiLoggingFilter
+    participant J as JSONPlaceholder
+    Note over T,J: Once per class (@BeforeClass)
+    Note over T: ApiConfig.load()
+    T->>A: check availability
+    A->>F: HEAD /
+    F->>J: HEAD /
+    J-->>F: 200
+    F-->>A: Response
+    T->>S: new PostService(specification)
+    Note over T,J: In each test
+    T->>S: getPost(1)
+    S->>F: get("/posts/{id}", 1)
+    F->>J: GET /posts/1
+    J-->>F: 200, JSON body
+    F-->>S: Response, logged
+    S-->>T: raw Response
+    Note over T: Check status, type and Post

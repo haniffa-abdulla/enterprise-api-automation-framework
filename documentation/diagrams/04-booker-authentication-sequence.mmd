@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    participant B as BookingTestBase
+    participant H as BookerAuthenticator
+    participant S as BookingService
+    participant R as Restful Booker
+    B->>S: ping(), through ApiAvailability
+    S->>R: GET /ping
+    R-->>S: 201
+    Note over B: BookerConfig.credentials()<br/>reads BOOKER_USERNAME<br/>and BOOKER_PASSWORD
+    B->>H: obtainToken()
+    H->>S: authenticate(credentials)
+    S->>R: POST /auth
+    alt Login accepted
+        R-->>S: 200, token
+        S-->>H: Response
+        H-->>B: token
+        B->>S: updateBooking(id, booking, token)
+        S->>R: PUT with token cookie
+    else Login rejected
+        R-->>S: 200, reason
+        S-->>H: Response
+        H-->>B: IllegalStateException
+        Note over B: Setup fails and the<br/>class tests are skipped
+    end
